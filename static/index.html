@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Student Task Manager — organize assignments, homework, projects, study schedules, and deadline reminders with persistent SQLite storage." />
+  <title>Student Task Manager</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 17l4.5 4.5L23 11' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Student Tasks</span>
+          <span class="brand-subtitle">Task Manager</span>
+        </div>
+        <button class="icon-btn mobile-only" id="closeSidebarBtn" type="button" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <button class="btn btn-primary btn-block sidebar-add-btn" id="sidebarNewTaskBtn" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New Task</span>
+      </button>
+
+      <nav class="nav-list">
+        <button class="nav-item active" type="button" data-view="dashboard">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" type="button" data-view="tasks">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span>All Tasks</span>
+          <span class="nav-badge" id="navTasksCount">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="board">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="14" rx="1"/></svg>
+          <span>Status Board</span>
+        </button>
+        <button class="nav-item" type="button" data-view="schedule">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Study Schedule</span>
+        </button>
+        <button class="nav-item" type="button" data-view="reminders">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Reminders</span>
+          <span class="nav-badge nav-badge-alert" id="navAlertsCount" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Quick Categories</div>
+        <button class="category-link" type="button" data-quick-category="Assignment">
+          <span class="dot dot-assignment"></span> Assignments
+        </button>
+        <button class="category-link" type="button" data-quick-category="Homework">
+          <span class="dot dot-homework"></span> Homework
+        </button>
+        <button class="category-link" type="button" data-quick-category="Project">
+          <span class="dot dot-project"></span> Projects
+        </button>
+        <button class="category-link" type="button" data-quick-category="Study Schedule">
+          <span class="dot dot-study"></span> Study Schedule
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="db-pill" title="Tasks are persisted in SQLite">
+          <span class="db-dot"></span>
+          <span>SQLite Connected</span>
+        </div>
+        <div class="shortcut-hint">Press <kbd>N</kbd> new · <kbd>/</kbd> search</div>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" id="openSidebarBtn" type="button" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">Track your assignments, projects, and study progress.</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="global-search" role="search">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="search" id="globalSearchInput" placeholder="Search tasks, courses…" aria-label="Search tasks" />
+          </div>
+
+          <button class="icon-btn" id="notifyBtn" type="button" title="View deadline reminders" aria-label="View deadline reminders">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="bell-dot" id="topbarBellDot" hidden></span>
+          </button>
+
+          <button class="icon-btn" id="themeToggleBtn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <svg class="icon-moon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+
+          <button class="btn btn-primary topbar-new-btn" id="topbarNewTaskBtn" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add Task</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Active Deadline Reminder Banner -->
+      <div class="reminder-banner" id="reminderBanner" role="status" aria-live="polite" hidden>
+        <div class="reminder-banner-content">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+          <span id="reminderBannerText"></span>
+        </div>
+        <div class="reminder-banner-actions">
+          <button class="btn btn-sm btn-ghost" type="button" id="bannerViewRemindersBtn">View Alerts</button>
+          <button class="icon-btn btn-xs" type="button" id="bannerDismissBtn" aria-label="Dismiss banner">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading & Error State -->
+      <div class="status-bar" id="globalErrorBanner" role="alert" hidden>
+        <span id="globalErrorText"></span>
+        <button class="btn btn-sm btn-ghost" id="retryBtn" type="button">Retry</button>
+      </div>
+
+      <main class="content">
+        <!-- DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard" aria-label="Dashboard overview">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Progress Overview</h2>
+                  <p class="card-subtitle">Status breakdown across all tasks</p>
+                </div>
+                <span class="chip chip-indigo" id="completionChip">0% Done</span>
+              </div>
+              <div id="statusChartContainer" class="chart-box"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Next 7 Days Workload</h2>
+                  <p class="card-subtitle">Scheduled tasks and due dates</p>
+                </div>
+              </div>
+              <div id="workloadChartContainer" class="chart-box"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>By Category</h2>
+                  <p class="card-subtitle">Completed vs. remaining tasks</p>
+                </div>
+              </div>
+              <div id="categoryChartContainer" class="chart-box"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Priority Breakdown</h2>
+                  <p class="card-subtitle">Focus on high-impact work first</p>
+                </div>
+              </div>
+              <div id="priorityChartContainer" class="chart-box"></div>
+            </article>
+          </div>
+
+          <div class="dashboard-bottom-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Upcoming Deadlines</h2>
+                  <p class="card-subtitle">Next tasks requiring attention</p>
+                </div>
+                <button class="btn btn-sm btn-ghost" type="button" data-goto="tasks">View all</button>
+              </div>
+              <div id="upcomingList" class="compact-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Course Progress</h2>
+                  <p class="card-subtitle">Completion rate by subject</p>
+                </div>
+              </div>
+              <div id="courseProgressList" class="course-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ALL TASKS VIEW -->
+        <section class="view" id="view-tasks" aria-label="All tasks">
+          <div class="card toolbar-card">
+            <div class="filters-grid">
+              <label class="filter-field">
+                <span>Search</span>
+                <input type="search" id="taskSearchInput" placeholder="Title, notes, or course…" />
+              </label>
+              <label class="filter-field">
+                <span>Category</span>
+                <select id="filterCategory">
+                  <option value="">All Categories</option>
+                  <option value="Assignment">Assignment</option>
+                  <option value="Homework">Homework</option>
+                  <option value="Project">Project</option>
+                  <option value="Study Schedule">Study Schedule</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span>Status</span>
+                <select id="filterStatus">
+                  <option value="">All Statuses</option>
+                  <option value="Pending">Pending</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span>Priority</span>
+                <select id="filterPriority">
+                  <option value="">All Priorities</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span>Course</span>
+                <select id="filterCourse">
+                  <option value="">All Courses</option>
+                </select>
+              </label>
+              <label class="filter-field">
+                <span>Sort By</span>
+                <select id="sortTasks">
+                  <option value="due_date">Deadline (Soonest)</option>
+                  <option value="due_date_desc">Deadline (Latest)</option>
+                  <option value="priority">Priority (High First)</option>
+                  <option value="status">Status</option>
+                  <option value="title">Title (A–Z)</option>
+                  <option value="created_at">Recently Added</option>
+                </select>
+              </label>
+            </div>
+            <div class="toolbar-footer">
+              <div class="due-chips" role="group" aria-label="Deadline quick filters">
+                <button class="filter-chip active" type="button" data-due="">All</button>
+                <button class="filter-chip" type="button" data-due="overdue">Overdue</button>
+                <button class="filter-chip" type="button" data-due="today">Due Today</button>
+                <button class="filter-chip" type="button" data-due="week">Next 7 Days</button>
+              </div>
+              <div class="toolbar-actions">
+                <span class="result-count" id="tasksResultCount">0 tasks</span>
+                <button class="btn btn-sm btn-ghost" type="button" id="clearFiltersBtn">Reset</button>
+                <button class="btn btn-sm btn-outline" type="button" id="exportCsvBtn">Export CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="task-list" id="taskListContainer"></div>
+        </section>
+
+        <!-- STATUS BOARD VIEW -->
+        <section class="view" id="view-board" aria-label="Status board">
+          <div class="board-toolbar">
+            <p class="card-subtitle">Drag cards between columns or click quick arrows to update status.</p>
+          </div>
+          <div class="board-grid" id="boardGrid">
+            <div class="board-col" data-status="Pending">
+              <div class="board-col-header">
+                <div class="board-col-title">
+                  <span class="status-dot dot-pending"></span>
+                  <h3>Pending</h3>
+                </div>
+                <span class="count-pill" id="boardCountPending">0</span>
+              </div>
+              <div class="board-col-body" id="boardPending"></div>
+            </div>
+
+            <div class="board-col" data-status="In Progress">
+              <div class="board-col-header">
+                <div class="board-col-title">
+                  <span class="status-dot dot-progress"></span>
+                  <h3>In Progress</h3>
+                </div>
+                <span class="count-pill" id="boardCountProgress">0</span>
+              </div>
+              <div class="board-col-body" id="boardProgress"></div>
+            </div>
+
+            <div class="board-col" data-status="Completed">
+              <div class="board-col-header">
+                <div class="board-col-title">
+                  <span class="status-dot dot-completed"></span>
+                  <h3>Completed</h3>
+                </div>
+                <span class="count-pill" id="boardCountCompleted">0</span>
+              </div>
+              <div class="board-col-body" id="boardCompleted"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STUDY SCHEDULE VIEW -->
+        <section class="view" id="view-schedule" aria-label="Study schedule">
+          <div class="card schedule-header-card">
+            <div>
+              <h2>7-Day Study &amp; Deadline Planner</h2>
+              <p class="card-subtitle" id="scheduleSubtitle">Plan study sessions and balance workload across the week.</p>
+            </div>
+            <div class="schedule-actions">
+              <button class="btn btn-sm btn-outline" type="button" id="schedulePrevBtn">Previous</button>
+              <button class="btn btn-sm btn-ghost" type="button" id="scheduleTodayBtn">Today</button>
+              <button class="btn btn-sm btn-outline" type="button" id="scheduleNextBtn">Next</button>
+            </div>
+          </div>
+          <div class="schedule-grid" id="scheduleGrid"></div>
+        </section>
+
+        <!-- REMINDERS VIEW -->
+        <section class="view" id="view-reminders" aria-label="Deadline reminders">
+          <div class="card reminder-controls-card">
+            <div>
+              <h2>Deadline Reminder Center</h2>
+              <p class="card-subtitle">Monitor overdue work, tasks due today, and upcoming alerts.</p>
+            </div>
+            <div class="reminder-controls">
+              <label class="inline-select">
+                <span>Window</span>
+                <select id="reminderWindowSelect">
+                  <option value="24">Next 24 hours</option>
+                  <option value="48" selected>Next 48 hours</option>
+                  <option value="72">Next 3 days</option>
+                  <option value="168">Next 7 days</option>
+                </select>
+              </label>
+              <button class="btn btn-sm btn-outline" type="button" id="browserNotifyBtn">
+                Enable Desktop Alerts
+              </button>
+              <button class="btn btn-sm btn-ghost" type="button" id="clearSnoozesBtn" hidden>
+                Restore Snoozed
+              </button>
+            </div>
+          </div>
+
+          <div class="reminders-grid" id="remindersContainer"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Task Modal -->
+  <div class="modal-overlay" id="taskModalOverlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="taskModalTitle">New Task</h2>
+          <p class="card-subtitle">Saved automatically to the SQLite database.</p>
+        </div>
+        <button class="icon-btn" id="closeTaskModalBtn" type="button" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="taskForm" novalidate>
+        <input type="hidden" id="taskIdInput" />
+
+        <div class="form-group">
+          <label for="taskTitleInput">Task Title <span class="required">*</span></label>
+          <input type="text" id="taskTitleInput" name="title" maxlength="160" placeholder="e.g. DBMS Normalization Assignment" required />
+          <span class="field-error" data-error-for="title"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskCategoryInput">Category</label>
+            <select id="taskCategoryInput" name="category">
+              <option value="Assignment">Assignment</option>
+              <option value="Homework">Homework</option>
+              <option value="Project">Project</option>
+              <option value="Study Schedule">Study Schedule</option>
+            </select>
+            <span class="field-error" data-error-for="category"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="taskCourseInput">Course / Subject</label>
+            <input type="text" id="taskCourseInput" name="course" list="courseSuggestions" maxlength="80" placeholder="e.g. Operating Systems" />
+            <datalist id="courseSuggestions"></datalist>
+            <span class="field-error" data-error-for="course"></span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="taskPriorityInput">Priority</label>
+            <select id="taskPriorityInput" name="priority">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <span class="field-error" data-error-for="priority"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="taskStatusInput">Status</label>
+            <select id="taskStatusInput" name="status">
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+            <span class="field-error" data-error-for="status"></span>
+          </div>
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="taskDueDateInput">Deadline Date <span class="required">*</span></label>
+            <input type="date" id="taskDueDateInput" name="due_date" required />
+            <span class="field-error" data-error-for="due_date"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="taskDueTimeInput">Deadline Time</label>
+            <input type="time" id="taskDueTimeInput" name="due_time" value="23:59" />
+            <span class="field-error" data-error-for="due_time"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="taskMinutesInput">Est. Minutes</label>
+            <input type="number" id="taskMinutesInput" name="estimated_minutes" min="5" max="10080" step="5" value="60" />
+            <span class="field-error" data-error-for="estimated_minutes"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="taskDescInput">Notes &amp; Details</label>
+          <textarea id="taskDescInput" name="description" rows="3" maxlength="2000" placeholder="Add rubric details, chapters to revise, or checklist notes…"></textarea>
+          <span class="field-error" data-error-for="description"></span>
+        </div>
+
+        <div class="reminder-fieldset">
+          <label class="checkbox-label">
+            <input type="checkbox" id="taskReminderEnabledInput" checked />
+            <span>Enable deadline reminder</span>
+          </label>
+          <select id="taskReminderBeforeInput" aria-label="Reminder timing">
+            <option value="60">1 hour before</option>
+            <option value="180">3 hours before</option>
+            <option value="360">6 hours before</option>
+            <option value="720">12 hours before</option>
+            <option value="1440" selected>1 day before</option>
+            <option value="2880">2 days before</option>
+            <option value="4320">3 days before</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-ghost" type="button" id="cancelTaskModalBtn">Cancel</button>
+          <button class="btn btn-primary" type="submit" id="saveTaskBtn">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay" id="deleteModalOverlay" hidden>
+    <div class="modal modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="modal-header">
+        <h2 id="deleteModalTitle">Delete Task?</h2>
+        <button class="icon-btn" id="closeDeleteModalBtn" type="button" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="delete-copy">Are you sure you want to delete <strong id="deleteTaskName"></strong>? This action cannot be undone.</p>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" type="button" id="cancelDeleteBtn">Cancel</button>
+        <button class="btn btn-danger" type="button" id="confirmDeleteBtn">Delete Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
